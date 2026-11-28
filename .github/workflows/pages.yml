@@ -53,7 +53,7 @@ jobs:
       - name: Stamp this deploy on CSS/JS links
         # Browsers may keep old copies for ~10 minutes; a new ?v= per deploy
         # makes a fresh page always load the matching CSS and JS.
-        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html song/index.html
 
       - uses: actions/configure-pages@v5
 

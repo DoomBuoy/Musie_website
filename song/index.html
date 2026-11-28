@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A song for you · Musie</title>
+  <meta name="description" content="A song shared from Musie. Play it in Musie, on YouTube Music or on Spotify.">
+  <meta name="theme-color" content="#0f0f14">
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="A song for you · Musie">
+  <meta property="og:description" content="Shared from Musie. Play it in Musie, on YouTube Music or on Spotify.">
+  <meta property="og:image" content="https://doombuoy.github.io/Musie_website/assets/img/icon-512.png">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/img/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/style.css?v=dev">
+  <style>
+    .nav-in .btn-sm { margin-left: auto; }
+    .song { position: relative; overflow: hidden; padding: 48px 0 64px; min-height: calc(100vh - 65px); }
+    .song::before {
+      content: ""; position: absolute; inset: -20% -20% auto -20%; height: 620px; z-index: -1;
+      background: radial-gradient(closest-side, rgba(180, 76, 255, .28), transparent),
+                  radial-gradient(closest-side at 70% 70%, rgba(255, 95, 162, .18), transparent);
+      filter: blur(10px);
+    }
+    .song-in { width: min(420px, 100%); margin-inline: auto; text-align: center; }
+    .art {
+      width: min(240px, 70vw); aspect-ratio: 1; margin: 0 auto 24px; border-radius: 30px; overflow: hidden;
+      display: grid; place-items: center; box-shadow: 0 30px 70px rgba(0, 0, 0, .45);
+      background: linear-gradient(135deg, rgba(106, 92, 255, .55), rgba(180, 76, 255, .45) 55%, rgba(255, 95, 162, .45));
+    }
+    .art img { width: 100%; height: 100%; object-fit: cover; }
+    .art svg { width: 38%; height: 38%; color: #fff; opacity: .9; }
+    .song h1 { font-size: clamp(28px, 7vw, 40px); letter-spacing: -.8px; margin: 16px 0 6px; overflow-wrap: anywhere; }
+    .by { color: var(--muted); font-size: 17px; margin: 0 0 28px; overflow-wrap: anywhere; }
+    .song .cta { flex-direction: column; }
+    .song .btn { width: 100%; }
+    .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .dot svg { width: 13px; height: 13px; }
+    .dot-yt { background: #ff0033; color: #fff; }
+    .dot-sp { background: #1db954; color: #000; }
+    .song .meta a { color: var(--accent); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="brand" href="../"><img src="../assets/img/icon.png" alt="" width="32" height="32"><span>Musie</span></a>
+      <a class="btn btn-sm" href="../#download">Get Musie</a>
+    </div>
+  </header>
+
+  <main class="song">
+    <div class="wrap song-in">
+      <div class="art" id="art">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>
+      </div>
+      <span class="pill">Shared from Musie</span>
+      <h1 id="title">A song for you</h1>
+      <p class="by" id="artist" hidden></p>
+
+      <div class="cta" id="links">
+        <a class="btn btn-main" id="musieBtn" href="../#download">Open in Musie</a>
+        <a class="btn btn-ghost" id="ytBtn" href="https://music.youtube.com/" rel="noopener">
+          <span class="dot dot-yt"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span>
+          Listen on YouTube Music
+        </a>
+        <a class="btn btn-ghost" id="spBtn" href="https://open.spotify.com/" rel="noopener">
+          <span class="dot dot-sp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M5 9.5c4.5-1.4 9.5-1 14 1.2M6 13.2c3.8-1 7.6-.7 11 1M7.2 16.6c2.8-.7 5.6-.5 8 .7"/></svg></span>
+          Find it on Spotify
+        </a>
+      </div>
+      <p class="meta" id="hint">No Musie yet? <a href="../#download">Download it free</a>: a music player for Android.</p>
+    </div>
+  </main>
+
+  <script>
+    // Musie's "Share what's playing" → Musie link:
+    //   song/?v=<YouTube video>&t=<title>&a=<artist>   an online song
+    //   song/?q=<search words>&t=<title>&a=<artist>    a song from a phone
+    // "Open in Musie" plays it there (musie://song, or musie://play for a
+    // search); without Musie, Chrome falls back to the download section.
+    // Everything from the link is shown as text, never as HTML.
+    (function () {
+      const p = new URLSearchParams(location.search);
+      const clip = (s, n) => (s || '').trim().slice(0, n);
+      const enc = encodeURIComponent;
+      const $ = (id) => document.getElementById(id);
+
+      const v = /^[A-Za-z0-9_-]{11}$/.test(p.get('v') || '') ? p.get('v') : null;
+      const t = clip(p.get('t'), 200);
+      const a = clip(p.get('a'), 120);
+
+      // What to search for: as Musie sends it, or the title without
+      // "(Official Video)", "[Lyrics]" or "| Movie", and the artist unless
+      // the title has it (as Musie does).
+      let words = clip(p.get('q'), 300);
+      if (!words && t) {
+        words = t.replace(/\s*[(\[][^)\]]*[)\]]/g, '').split(/\s[|｜]\s/)[0].trim() || t;
+        if (a && words.indexOf(' - ') < 0 && words.toLowerCase().indexOf(a.toLowerCase()) < 0) {
+          words += ' ' + a;
+        }
+      }
+
+      if (!v && !words) {
+        $('title').textContent = 'This link has no song in it';
+        $('links').hidden = true;
+        return;
+      }
+
+      if (t) {
+        $('title').textContent = t;
+        document.title = (a ? t + ' – ' + a : t) + ' · Musie';
+      } else {
+        $('title').textContent = words;
+      }
+      if (a) {
+        $('artist').textContent = a;
+        $('artist').hidden = false;
+      }
+
+      if (v) {
+        const img = new Image();
+        img.alt = '';
+        img.onload = () => { const art = $('art'); art.textContent = ''; art.appendChild(img); };
+        img.src = 'https://i.ytimg.com/vi/' + v + '/hqdefault.jpg';
+      }
+
+      $('ytBtn').href = v
+        ? 'https://music.youtube.com/watch?v=' + v
+        : 'https://music.youtube.com/search?q=' + enc(words);
+      $('spBtn').href = 'https://open.spotify.com/search/' + enc(words);
+
+      const musie = $('musieBtn');
+      if (/Android/i.test(navigator.userAgent)) {
+        const link = v
+          ? 'song?v=' + v + (t ? '&t=' + enc(t) : '') + (a ? '&a=' + enc(a) : '')
+          : 'play?q=' + enc(words);
+        const fallback = new URL('../#download', location.href).href;
+        musie.href = 'intent://' + link + '#Intent;scheme=musie;package=com.doombuoy.musie;' +
+          'S.browser_fallback_url=' + enc(fallback) + ';end';
+      } else {
+        // Musie is an Android app.
+        musie.textContent = 'Get Musie for Android';
+        $('hint').textContent = 'Musie is a free music player for Android phones.';
+      }
+    })();
+  </script>
+</body>
+</html>
