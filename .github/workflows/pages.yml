@@ -29,13 +29,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Add the newest APK and plugin
         env:
@@ -53,13 +50,56 @@ jobs:
       - name: Stamp this deploy on CSS/JS links
         # Browsers may keep old copies for ~10 minutes; a new ?v= per deploy
         # makes a fresh page always load the matching CSS and JS.
-        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html song/index.html
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html song/index.html join/index.html
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: .
 
-      - id: deploy
-        uses: actions/deploy-pages@v4
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry_1.outputs.page_url || steps.deploy_retry_2.outputs.page_url || steps.deploy_retry_3.outputs.page_url }}
+    steps:
+      # Workaround for actions/deploy-pages#451: a freshly finalized Pages
+      # artifact can briefly lag in GitHub's artifact listing service.
+      # Running deploy in a separate job avoids most sub-second races and lets
+      # failed deploys be re-run without uploading a duplicate artifact;
+      # bounded retries cover longer backend visibility lags.
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait 5s before retry 1
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 5
+
+      - name: Deploy to GitHub Pages (retry 1)
+        id: deploy_retry_1
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait 15s before retry 2
+        if: steps.deploy_retry_1.outcome == 'failure'
+        run: sleep 15
+
+      - name: Deploy to GitHub Pages (retry 2)
+        id: deploy_retry_2
+        if: steps.deploy_retry_1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait 30s before retry 3
+        if: steps.deploy_retry_2.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry 3)
+        id: deploy_retry_3
+        if: steps.deploy_retry_2.outcome == 'failure'
+        uses: actions/deploy-pages@v5
